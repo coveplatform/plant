@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plot — your garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EDE0;--paper-2:#EAE1CF;--ink:#20382B;--ink-soft:#3C5443;--ink-faint:#6E7E6A;
+    --moss:#6B8559;--sage:#9CAE86;--clay:#C26B43;--clay-deep:#A4542F;--wheat:#D7A33F;--wheat-soft:#E7C77E;
+    --bloom:#C65D7B;--soil:#4A3726;--soil-dark:#382A1C;--line:#C9BEA6;
+    --shadow:0 1px 0 rgba(56,42,28,.04),0 14px 34px -18px rgba(56,42,28,.45);
+    --serif:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:radial-gradient(120% 80% at 80% -10%,#F7F2E6,var(--paper) 55%),var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.05;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  ::selection{background:var(--wheat-soft)}
+
+  .topbar{border-bottom:1.5px solid var(--ink);position:sticky;top:0;background:var(--paper);z-index:50}
+  .almanac{max-width:1180px;margin:0 auto;padding:7px 28px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);border-bottom:1px solid var(--line)}
+  .almanac .dot{color:var(--clay)}
+  .header{max-width:1180px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand h1{font-family:var(--serif);font-weight:600;font-size:30px;letter-spacing:-.02em;line-height:1}
+  .brand .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--moss);margin-top:3px}
+  .badge{font-family:var(--mono);font-size:11px;color:var(--ink-soft);border:1.5px solid var(--line);border-radius:999px;padding:7px 12px}
+  .badge b{color:var(--clay-deep)}
+  .btn-plant{font-weight:700;font-size:14.5px;background:var(--clay);color:#fff;border:none;border-radius:999px;padding:11px 20px;cursor:pointer;transition:.18s;box-shadow:0 8px 18px -8px var(--clay-deep);display:flex;align-items:center;gap:8px}
+  .btn-plant:hover{background:var(--clay-deep);transform:translateY(-1px)}
+
+  main{max-width:1180px;margin:0 auto;padding:28px 28px 90px}
+
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px}
+  .stat-card{border:1.5px solid var(--line);border-radius:14px;background:var(--paper);padding:16px 18px;box-shadow:var(--shadow)}
+  .stat-card .n{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1}
+  .stat-card .n.green{color:var(--moss)}
+  .stat-card .n.clay{color:var(--clay-deep)}
+  .stat-card .l{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);margin-top:6px}
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+  .section-head h2{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:-.02em}
+  .section-head .sub{color:var(--ink-faint);font-size:13.5px}
+
+  .beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:18px}
+  .bed{position:relative;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.22s;animation:rise .5s both}
+  .bed:hover{transform:translateY(-3px);border-color:var(--sage)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .bed .sky{position:relative;height:140px;background:radial-gradient(80% 120% at 30% 0%,#FBF6EA,#EFE7D6 70%);border-bottom:1px dashed var(--line);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+  .bed .soil{position:absolute;left:0;right:0;bottom:0;height:32px;background:linear-gradient(var(--soil),var(--soil-dark))}
+  .bed .soil::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(0,0,0,.10) 7px 9px)}
+  .plant-svg{position:relative;z-index:2;margin-bottom:22px;animation:sprout .7s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes sprout{from{transform:scaleY(.3) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+  .sway{animation:sway 5s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+  .tags{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:3;flex-wrap:wrap}
+  .pill{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:999px;border:1px solid transparent}
+  .pill.type{background:#E1E9D4;color:#4d6b3a;border-color:#cdd9b8}
+  .pill.money{background:#F4E2D2;color:var(--clay-deep);border-color:#E6C9AE}
+  .status-flag{position:absolute;top:10px;right:10px;z-index:3;font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint)}
+  .status-flag .glow{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .bed .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .bed h3{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.12}
+  .bed .url{font-family:var(--mono);font-size:11px;color:var(--moss);text-decoration:none;word-break:break-all}
+  .bed .url:hover{color:var(--clay-deep);text-decoration:underline}
+  .stats{display:flex;gap:14px;margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+  .stat .n{font-family:var(--serif);font-weight:600;font-size:19px;line-height:1}
+  .stat .n.up{color:var(--moss)}.stat .n.rev{color:var(--clay-deep)}
+  .stat .l{font-family:var(--mono);font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+  .bed.composted{opacity:.6;filter:grayscale(.45)}.bed.composted .sky{background:#E7E2D6}
+
+  .empty{text-align:center;padding:70px 20px;color:var(--ink-faint)}
+  .empty h3{font-family:var(--serif);font-size:24px;color:var(--ink);margin-bottom:8px}
+
+  .scrim{position:fixed;inset:0;z-index:200;background:rgba(40,30,18,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:24px}
+  .scrim.open{display:flex;animation:fade .25s both}@keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{width:100%;max-width:520px;background:var(--paper);border:1.5px solid var(--ink);border-radius:20px;box-shadow:0 40px 90px -30px rgba(40,30,18,.7);overflow:hidden;animation:pop .35s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+  .mhead{padding:18px 22px;border-bottom:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#FBF6EA,var(--paper))}
+  .mhead h3{font-family:var(--serif);font-size:23px;font-weight:600}
+  .mhead .x{background:none;border:none;font-size:24px;cursor:pointer;color:var(--ink-faint)}
+  .mbody{padding:22px}
+  .label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px;display:block}
+  .modes{display:flex;gap:10px;margin-bottom:18px}
+  .modebtn{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:13px;cursor:pointer;background:none;text-align:left;transition:.16s}
+  .modebtn.sel{border-color:var(--ink);background:var(--paper-2)}
+  .modebtn .t{font-family:var(--serif);font-size:16px;font-weight:600}
+  .modebtn .s{font-size:12px;color:var(--ink-faint);margin-top:2px}
+  select{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#FBF7EC;outline:none}
+  .mfoot{padding:16px 22px;border-top:1.5px solid var(--line);display:flex;justify-content:flex-end;background:var(--paper-2)}
+  .go{font-weight:700;font-size:15px;background:var(--clay);color:#fff;border:none;border-radius:999px;padding:12px 26px;cursor:pointer;box-shadow:0 8px 18px -8px var(--clay-deep)}
+  .go:hover{background:var(--clay-deep)}.go:disabled{opacity:.45;cursor:not-allowed}
+
+  .steps{max-width:360px;margin:8px auto}
+  .step{display:flex;align-items:center;gap:11px;padding:9px 0;font-size:14.5px;color:var(--ink-faint);font-weight:500;transition:.3s}
+  .step .bullet{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;transition:.3s}
+  .step.done{color:var(--ink)}.step.done .bullet{background:var(--moss);border-color:var(--moss)}
+  .step.active{color:var(--clay-deep);font-weight:700}.step.active .bullet{border-color:var(--clay);animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(194,107,67,.18)}}
+  .result-card{text-align:center;padding:6px 0}
+  .result-card h3{font-family:var(--serif);font-size:24px;font-weight:600;margin-bottom:6px}
+  .result-card p{color:var(--ink-soft);font-size:14px;margin-bottom:14px;line-height:1.5}
+  .liveurl{font-family:var(--mono);font-size:13px;background:#FBF1E8;border:1.5px dashed var(--clay);color:var(--clay-deep);border-radius:10px;padding:11px 14px;display:inline-block;text-decoration:none}
+  .liveurl:hover{background:var(--wheat-soft)}
+  .gated-note{background:#F1D6CC;color:var(--clay-deep);border-radius:10px;padding:12px;font-size:13px}
+
+  @media(max-width:720px){.summary{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="almanac">
+      <span>The Plot Almanac <span class="dot">·</span> <span id="season">Late Spring, 2026</span></span>
+      <span id="scoring">scoring: rules engine</span>
+    </div>
+    <div class="header">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#20382B"/><path d="M20 31V18" stroke="#E7C77E" stroke-width="2.4" stroke-linecap="round"/><path d="M20 20C20 14 15 11 9 11C9 17 14 20 20 20Z" fill="#6B8559"/><path d="M20 24C20 19 24 16 30 16C30 21 25 24 20 24Z" fill="#9CAE86"/><circle cx="20" cy="13" r="3.3" fill="#C65D7B"/></svg>
+        <div><h1>Plot</h1><div class="tag">your garden of small bets</div></div>
+      </div>
+      <button class="btn-plant" id="openPlant">＋ Plant a seed</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="summary" id="summary"></div>
+    <div class="section-head">
+      <h2>Your garden</h2>
+      <span class="sub" id="gardensub">tracking live signal · updates as visitors arrive</span>
+    </div>
+    <div id="garden"></div>
+  </main>
+
+  <!-- Plant modal -->
+  <div class="scrim" id="scrim">
+    <div class="modal">
+      <div id="stage-choose">
+        <div class="mhead"><h3>Plant a seed</h3><button class="x" id="closeX">×</button></div>
+        <div class="mbody">
+          <span class="label">How should we choose?</span>
+          <div class="modes">
+            <button class="modebtn sel" data-mode="just_go"><div class="t">🎲 Just go</div><div class="s">We hunt the best opportunity and plant it.</div></button>
+            <button class="modebtn" data-mode="steer"><div class="t">🧭 Steer it</div><div class="s">Point us at a niche you like.</div></button>
+          </div>
+          <div id="steerBox" style="display:none">
+            <span class="label">Niche</span>
+            <select id="category">
+              <option value="ecommerce">Ecommerce / Shopify tools</option>
+              <option value="home-garden">Home &amp; garden</option>
+              <option value="finance">Personal finance</option>
+              <option value="fitness">Fitness &amp; running</option>
+              <option value="freelancing">Freelancing / solo</option>
+              <option value="trending">Trending now</option>
+            </select>
+          </div>
+        </div>
+        <div class="mfoot"><button class="go" id="goPlant">Plant it →</button></div>
+      </div>
+
+      <div id="stage-planting" style="display:none">
+        <div class="mhead"><h3 id="plantingTitle">Planting…</h3></div>
+        <div class="mbody"><div class="steps" id="steps"></div></div>
+      </div>
+
+      <div id="stage-done" style="display:none">
+        <div class="mhead"><h3 id="doneHead">It's in the ground 🌱</h3><button class="x" id="closeX2">×</button></div>
+        <div class="mbody"><div class="result-card" id="resultCard"></div></div>
+        <div class="mfoot"><button class="go" id="toGarden">See it in the garden →</button></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $=s=>document.querySelector(s);
+function plantSVG(stage,size){size=size||90;const stem='#6B8559',leaf='#7E9466',leaf2='#9CAE86',bloom='#C65D7B';const w='width="'+size+'" height="'+size+'"';
+  if(stage==='sprout')return '<svg '+w+' viewBox="0 0 92 92" class="sway"><path d="M46 80V58" stroke="'+stem+'" stroke-width="3" stroke-linecap="round"/><path d="M46 62C46 54 39 50 31 50C31 58 38 62 46 62Z" fill="'+leaf+'"/><path d="M46 66C46 59 53 55 61 55C61 62 54 66 46 66Z" fill="'+leaf2+'"/></svg>';
+  if(stage==='growing')return '<svg '+w+' viewBox="0 0 92 92" class="sway"><path d="M46 82V40" stroke="'+stem+'" stroke-width="3.2" stroke-linecap="round"/><path d="M46 54C46 45 38 40 28 41C29 50 38 55 46 54Z" fill="'+leaf+'"/><path d="M46 62C46 54 54 49 64 50C63 59 54 63 46 62Z" fill="'+leaf2+'"/><path d="M46 44C46 37 40 33 32 33C32 40 39 44 46 44Z" fill="'+leaf+'"/></svg>';
+  if(stage==='bud')return '<svg '+w+' viewBox="0 0 92 92" class="sway"><path d="M46 84V36" stroke="'+stem+'" stroke-width="3.4" stroke-linecap="round"/><path d="M46 56C46 46 37 41 27 42C28 52 37 57 46 56Z" fill="'+leaf+'"/><path d="M46 64C46 55 55 50 65 51C64 61 55 65 46 64Z" fill="'+leaf2+'"/><ellipse cx="46" cy="32" rx="8" ry="11" fill="'+bloom+'" opacity=".55"/><ellipse cx="46" cy="34" rx="5" ry="8" fill="'+bloom+'"/></svg>';
+  if(stage==='bloom'){let petals='';[0,72,144,216,288].forEach(function(a){var x=13*Math.cos(a*Math.PI/180),y=13*Math.sin(a*Math.PI/180);petals+='<ellipse cx="'+x+'" cy="'+y+'" rx="7" ry="4.4" fill="'+bloom+'" transform="rotate('+a+' '+x+' '+y+')"/>';});return '<svg '+w+' viewBox="0 0 92 92" class="sway"><path d="M46 86V40" stroke="'+stem+'" stroke-width="3.6" stroke-linecap="round"/><path d="M46 60C46 49 36 44 25 45C26 56 36 61 46 60Z" fill="'+leaf+'"/><path d="M46 68C46 58 56 53 67 54C66 65 56 69 46 68Z" fill="'+leaf2+'"/><g transform="translate(46 28)">'+petals+'<circle r="4.5" fill="#E7C77E"/></g></svg>';}
+  return '<svg '+w+' viewBox="0 0 92 92"><path d="M46 82V52C46 52 56 50 58 58" stroke="#8a8a76" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M46 60C46 54 39 52 33 54C35 60 41 62 46 60Z" fill="#9a9a86"/></svg>';
+}
+
+function statusFlag(b){
+  if(b.status!=='live')return '<div class="status-flag">composted</div>';
+  if(b.stage==='bloom')return '<div class="status-flag" style="color:#C65D7B"><span class="glow" style="background:#C65D7B;box-shadow:0 0 8px #C65D7B"></span>in bloom</div>';
+  if(b.stage==='bud'||b.stage==='growing')return '<div class="status-flag" style="color:#8a6a18"><span class="glow" style="background:#D7A33F;box-shadow:0 0 8px #D7A33F"></span>growing</div>';
+  return '<div class="status-flag"><span class="glow" style="background:#9CAE86"></span>just planted</div>';
+}
+
+async function loadGarden(){
+  const r=await fetch('/api/garden');const {businesses,summary}=await r.json();
+  $('#scoring').textContent='scoring: '+(summary.scoredBy==='llm'?(summary.provider||'LLM')+' (LLM)':'rules engine');
+  $('#summary').innerHTML=[
+    {n:summary.total,l:'businesses planted'},
+    {n:summary.live,l:'live',c:'green'},
+    {n:summary.visits.toLocaleString(),l:'visits (simulated)'},
+    {n:'$'+summary.revenue.toLocaleString(),l:'est. revenue (simulated)',c:'clay'},
+  ].map(s=>'<div class="stat-card"><div class="n '+(s.c||'')+'">'+s.n+'</div><div class="l">'+s.l+'</div></div>').join('');
+
+  if(!businesses.length){
+    $('#garden').innerHTML='<div class="empty"><h3>Your garden is empty</h3><p>Plant your first seed and watch a real business get built and launched in seconds.</p></div>';
+    return;
+  }
+  $('#garden').className='beds';
+  $('#garden').innerHTML=businesses.map((b,i)=>`
+    <div class="bed ${b.status!=='live'?'composted':''}" style="animation-delay:${i*60}ms">
+      <div class="sky">
+        <div class="tags"><span class="pill type">${b.artifactType.replace('_',' ')}</span><span class="pill money">${b.moneyModel}</span></div>
+        ${statusFlag(b)}
+        <div class="plant-svg">${plantSVG(b.stage)}</div>
+        <div class="soil"></div>
+      </div>
+      <div class="body">
+        <h3>${b.title}</h3>
+        ${b.status==='live'?`<a class="url" href="/sites/${b.slug}/" target="_blank" rel="noopener">↗ open live site</a>`:`<span class="url" style="color:#a4542f">failed quality gate (${b.gateScore})</span>`}
+        <div class="stats">
+          <div class="stat"><div class="n">${b.visits.toLocaleString()}</div><div class="l">visits</div></div>
+          <div class="stat"><div class="n up">${b.conversions}</div><div class="l">conv.</div></div>
+          <div class="stat"><div class="n rev">$${b.revenue}</div><div class="l">est. rev</div></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ---- plant modal ----
+let mode='just_go';
+const scrim=$('#scrim');
+function showStage(id){['choose','planting','done'].forEach(s=>$('#stage-'+s).style.display=s===id?'block':'none');}
+function openModal(){scrim.classList.add('open');showStage('choose');}
+function closeModal(){scrim.classList.remove('open');}
+$('#openPlant').onclick=openModal;$('#closeX').onclick=closeModal;$('#closeX2').onclick=closeModal;
+scrim.addEventListener('click',e=>{if(e.target===scrim)closeModal();});
+document.querySelectorAll('.modebtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.modebtn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+  mode=b.dataset.mode;$('#steerBox').style.display=mode==='steer'?'block':'none';
+});
+
+const STEPS=[['HUNT','find a stream of demand'],['SCORE','judge if it\'s winnable'],['BUILD','generate the product'],['GATE','quality check — no slop'],['LAUNCH','publish it live']];
+$('#goPlant').onclick=async()=>{
+  showStage('planting');$('#plantingTitle').textContent='Planting…';
+  $('#steps').innerHTML=STEPS.map((s,i)=>`<div class="step" id="st${i}"><span class="bullet">✓</span><span>${s[0]} <span style="opacity:.6;font-weight:400">— ${s[1]}</span></span></div>`).join('');
+  let i=0;const tick=setInterval(()=>{if(i>0)$('#st'+(i-1)).className='step done';if(i<STEPS.length){$('#st'+i).className='step active';i++;}},520);
+
+  let data;
+  try{
+    const res=await fetch('/api/plant',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,category:$('#category').value})});
+    data=await res.json();
+  }catch(e){data={ok:false,message:'Something went wrong planting.'};}
+
+  // let the animation finish
+  const finish=()=>{clearInterval(tick);STEPS.forEach((_,k)=>$('#st'+k)&&($('#st'+k).className='step done'));renderResult(data);};
+  const elapsed=i*520;setTimeout(finish,Math.max(0,STEPS.length*520-elapsed)+250);
+};
+
+function renderResult(d){
+  showStage('done');const card=$('#resultCard');
+  if(!d.ok){
+    $('#doneHead').textContent='Nothing to plant';
+    card.innerHTML=`<div style="margin-bottom:10px">${plantSVG('wilt',70)}</div><p>${d.message||'No opportunity found.'}</p>`;
+    return;
+  }
+  if(d.business.status!=='live'){
+    $('#doneHead').textContent='Built — but gated';
+    card.innerHTML=`<div style="margin-bottom:10px">${plantSVG('wilt',70)}</div><h3>${d.business.title}</h3>
+      <div class="gated-note">It didn't pass the quality gate (score ${d.business.gateScore}), so it wasn't published. The GATE doing its job — no slop goes live.</div>`;
+    return;
+  }
+  $('#doneHead').textContent='It\'s in the ground 🌱';
+  card.innerHTML=`<div style="margin-bottom:8px">${plantSVG('sprout',80)}</div>
+    <h3>${d.business.title}</h3>
+    <p>${d.business.artifactType.replace('_',' ')} · ${d.business.moneyModel} · opportunity score ${d.business.oppScore} · gate ${d.business.gateScore}<br><span style="color:#6E7E6A">${d.business.why}</span></p>
+    <a class="liveurl" href="${d.business.localUrl}" target="_blank" rel="noopener">↗ open ${d.business.url.replace('https://','')}</a>`;
+}
+$('#toGarden').onclick=()=>{closeModal();loadGarden();};
+
+loadGarden();
+setInterval(loadGarden,8000); // reflect new beacon views
+</script>
+</body>
+</html>
